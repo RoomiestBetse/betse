@@ -1,0 +1,28 @@
+name: betse
+options:
+  bundleIdPrefix: com.roomiestbetse
+  deploymentTarget:
+    tvOS: "17.0"
+targets:
+  betse:
+    type: application
+    platform: tvOS
+    sources:
+      - Sources
+    info:
+      path: Info.plist
+      properties:
+        CFBundleDisplayName: betse
+        CFBundleExecutable: betse
+        CFBundleIdentifier: com.roomiestbetse.betze
+        CFBundlePackageType: APPL
+        CFBundleShortVersionString: "1.0"
+        CFBundleVersion: "1"
+        NSAppTransportSecurity:
+          NSAllowsArbitraryLoads: true
+    settings:
+      base:
+        TARGETED_DEVICE_FAMILY: "3"
+        CODE_SIGN_STYLE: Automatic
+        PRODUCT_BUNDLE_IDENTIFIER: com.roomiestbetse.betze
+        GENERATE_INFOPLIST_FILE: false
