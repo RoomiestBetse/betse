@@ -8,7 +8,7 @@ jobs:
   build:
     runs-on: macos-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
       - name: Install xcodegen
         run: brew install xcodegen
@@ -21,8 +21,8 @@ jobs:
           xcodebuild build \
             -project betse.xcodeproj \
             -scheme betse \
-            -sdk tvos \
             -configuration Release \
+            -destination "generic/platform=tvOS" \
             CODE_SIGNING_ALLOWED=NO \
             CODE_SIGNING_REQUIRED=NO
 
