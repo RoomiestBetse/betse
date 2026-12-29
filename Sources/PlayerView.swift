@@ -4,8 +4,7 @@ import AVKit
 /// Playback screen. Strategy:
 /// 1. Try to get direct stream URLs from a Piped instance (ad-free, native AVPlayer).
 /// 2. If all instances fail, fall back to the YouTube embedded player in a
-///    WKWebView (still ad-free in most cases, since embeds don't carry
-///    pre-roll the same way the main site does).
+///    WKWebView (embeds are treated more leniently than the main site).
 struct PlayerView: View {
     let videoID: String
     let title: String
@@ -27,7 +26,7 @@ struct PlayerView: View {
                 ProgressView("Finding stream…")
                     .foregroundStyle(.secondary)
             case .native(let player):
-                VideoPlayer(player: player)
+                PlayerViewControllerRepresentable(player: player)
                     .ignoresSafeArea()
             case .embed:
                 EmbeddedYouTubePlayer(videoID: videoID)
@@ -52,11 +51,8 @@ struct PlayerView: View {
             guard let url = URL(string: instance) else { continue }
             do {
                 let streams = try await PipedClient(baseURL: url).streams(videoID: videoID)
-                // Piped gives separate audio + video URLs. AVPlayer can only
-                // play one at a time, so we play the muxed video when the
-                // instance provides one, otherwise fall back to audio-only
-                // or the embed. (A proper muxer is a v2 feature.)
-                if let player = AVPlayer(url: URL(string: streams.video)!) {
+                if let videoURL = URL(string: streams.video) {
+                    let player = AVPlayer(url: videoURL)
                     loadState = .native(player)
                     player.play()
                     return
@@ -68,9 +64,23 @@ struct PlayerView: View {
     }
 }
 
+/// AVPlayerViewController wrapper — the standard tvOS way to do video playback.
+/// Gives us native tvOS playback UI (and PiP-style behavior on tvOS 15+).
+struct PlayerViewControllerRepresentable: UIViewControllerRepresentable {
+    let player: AVPlayer
+
+    func makeUIViewController(context: Context) -> AVPlayerViewController {
+        let vc = AVPlayerViewController()
+        vc.player = player
+        return vc
+    }
+
+    func updateUIViewController(_ vc: AVPlayerViewController, context: Context) {
+        vc.player = player
+    }
+}
+
 /// Fallback: YouTube's embed player inside a WKWebView.
-/// Embeds are treated more leniently than the main site, and this is how
-/// several third-party TV apps play YouTube content.
 struct EmbeddedYouTubePlayer: View {
     let videoID: String
 
@@ -81,6 +91,7 @@ struct EmbeddedYouTubePlayer: View {
 }
 
 #if canImport(UIKit)
+import WebKit
 import UIKit
 
 struct WebView: UIViewRepresentable {

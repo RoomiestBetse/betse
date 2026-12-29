@@ -21,7 +21,6 @@ struct HomeView: View {
     private var searchBar: some View {
         HStack {
             TextField("Search YouTube", text: $query)
-                .textFieldStyle(.roundedBorder)
                 .focused($searchFocused)
                 .onSubmit { Task { await runSearch() } }
             Button("Search") { Task { await runSearch() } }
@@ -93,7 +92,6 @@ struct VideoGrid: View {
 
 struct VideoCard: View {
     let video: VideoPreview
-    @State private var isFocused = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
@@ -109,10 +107,7 @@ struct VideoCard: View {
             }
         }
         .padding(8)
-        .background(isFocused ? Color.white.opacity(0.15) : .clear)
         .cornerRadius(12)
-        .focusEffectDisabled()
-        .onFocusChanged { isFocused = $0.isFocused }
     }
 
     @ViewBuilder

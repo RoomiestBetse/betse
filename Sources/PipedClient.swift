@@ -13,8 +13,9 @@ struct VideoPreview: Identifiable, Codable, Hashable {
     /// Extracts the 11-char YouTube video ID from "/watch?v=abc123".
     var videoID: String? {
         guard let url else { return nil }
-        guard let pair = url.split(separator: "=", last: false).last else { return nil }
-        let id = String(pair)
+        let parts = url.components(separatedBy: "v=")
+        guard parts.count > 1 else { return nil }
+        let id = parts[1].components(separatedBy: "&").first ?? ""
         return id.count == 11 ? id : nil
     }
 }
