@@ -2,9 +2,11 @@ import SwiftUI
 import AVKit
 
 /// Playback screen. Strategy:
-/// 1. Try to get direct stream URLs from a Piped instance (ad-free, native AVPlayer).
-/// 2. If all instances fail, fall back to the YouTube embedded player in a
-///    WKWebView (embeds are treated more leniently than the main site).
+/// 1. Try Piped instances for direct stream URLs (ad-free native playback).
+/// 2. Fall back to Invidious instances.
+/// 3. If everything fails, show a retry screen.
+///
+/// Note: no WKWebView fallback here — WebKit is not available on tvOS.
 struct PlayerView: View {
     let videoID: String
     let title: String
@@ -15,7 +17,6 @@ struct PlayerView: View {
     enum LoadState {
         case loading
         case native(AVPlayer)
-        case embed
         case failed
     }
 
@@ -27,9 +28,6 @@ struct PlayerView: View {
                     .foregroundStyle(.secondary)
             case .native(let player):
                 PlayerViewControllerRepresentable(player: player)
-                    .ignoresSafeArea()
-            case .embed:
-                EmbeddedYouTubePlayer(videoID: videoID)
                     .ignoresSafeArea()
             case .failed:
                 VStack(spacing: 12) {
@@ -47,6 +45,8 @@ struct PlayerView: View {
 
     private func loadStream() async {
         loadState = .loading
+
+        // Layer 1: Piped instances
         for instance in PipedClient.fallbackInstances {
             guard let url = URL(string: instance) else { continue }
             do {
@@ -59,8 +59,19 @@ struct PlayerView: View {
                 }
             } catch { continue }
         }
-        // All Piped instances failed → embedded player fallback.
-        loadState = .embed
+
+        // Layer 2: Invidious instances
+        do {
+            let streams = try await InvidiousClient.streams(videoID: videoID)
+            if let videoURL = URL(string: streams.video) {
+                let player = AVPlayer(url: videoURL)
+                loadState = .native(player)
+                player.play()
+                return
+            }
+        } catch { /* fall through */ }
+
+        loadState = .failed
     }
 }
 
@@ -79,35 +90,3 @@ struct PlayerViewControllerRepresentable: UIViewControllerRepresentable {
         vc.player = player
     }
 }
-
-/// Fallback: YouTube's embed player inside a WKWebView.
-struct EmbeddedYouTubePlayer: View {
-    let videoID: String
-
-    var body: some View {
-        WebView(url: URL(string: "https://www.youtube.com/embed/\(videoID)?autoplay=1")!)
-            .ignoresSafeArea()
-    }
-}
-
-#if canImport(UIKit)
-import WebKit
-import UIKit
-
-struct WebView: UIViewRepresentable {
-    let url: URL
-
-    func makeUIView(context: Context) -> WKWebView {
-        let config = WKWebViewConfiguration()
-        config.allowsInlineMediaPlayback = true
-        config.mediaTypesRequiringUserActionForPlayback = []
-        let webView = WKWebView(frame: .zero, configuration: config)
-        webView.scrollView.isScrollEnabled = false
-        return webView
-    }
-
-    func updateUIView(_ uiView: WKWebView, context: Context) {
-        uiView.load(URLRequest(url: url))
-    }
-}
-#endif
