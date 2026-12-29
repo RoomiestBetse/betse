@@ -10,6 +10,10 @@ on:
       - project.yml
       - .github/workflows/preview.yml
 
+concurrency:
+  group: preview
+  cancel-in-progress: true
+
 jobs:
   screenshot:
     runs-on: macos-latest

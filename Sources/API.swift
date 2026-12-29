@@ -27,7 +27,7 @@ enum API {
                 guard (res as? HTTPURLResponse)?.statusCode == 200 else { throw Oops(text: "The video list isn't available right now. Try again in a moment.") }
                 let out = try JSONDecoder().decode(T.self, from: data)
                 if good(out) { best = n; return out }
-            } catch let e as CancellationError { throw e } catch { last = error is DecodingError ? Oops(text: "The video list came back in a form betse couldn't read.") : error }
+            } catch let e as CancellationError { throw e } catch { if error is DecodingError { last = Oops(text: "The video list came back in a form betse couldn't read.") } else { last = error } }
         }
         throw last
     }

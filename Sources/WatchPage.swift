@@ -42,7 +42,10 @@ struct WatchPage: View {
     }
 
     private var line: String {
-        [video.channel, video.meta, votes?.likes.map { count($0) + " likes" } ?? "", store.showDislikes ? votes?.dislikes.map { count($0) + " dislikes" } ?? "" : ""].filter { !$0.isEmpty }.joined(separator: "  ·  ")
+        var parts: [String] = [video.channel, video.meta]
+        if let n = votes?.likes { parts.append(count(n) + " likes") }
+        if store.showDislikes, let n = votes?.dislikes { parts.append(count(n) + " dislikes") }
+        return parts.filter { !$0.isEmpty }.joined(separator: "  ·  ")
     }
     private var buttons: some View {
         HStack(spacing: 18) {

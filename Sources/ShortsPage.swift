@@ -33,7 +33,7 @@ struct ShortsPage: View {
                     Text([v.channel, v.meta].filter { !$0.isEmpty }.joined(separator: "  ·  ")).foregroundStyle(Color.grey).font(.system(size: 25))
                     Button { account.toggleLike(v) } label: { Label("Like", systemImage: "hand.thumbsup") }.buttonStyle(Glass(on: store.liked.contains(v)))
                     Button { store.toggleLater(v) } label: { Label("Watch later", systemImage: "bookmark") }.buttonStyle(Glass(on: store.later.contains(v)))
-                    Button { let on = store.subs.contains { $0.id == v.channelId }; _ = on; account.toggleSub(Channel(id: v.channelId, name: v.channel, avatar: v.avatar)) } label: { Label(store.subs.contains { $0.id == v.channelId } ? "Subscribed" : "Subscribe", systemImage: "bell") }.buttonStyle(Glass())
+                    Button { account.toggleSub(Channel(id: v.channelId, name: v.channel, avatar: v.avatar)) } label: { Label(store.subs.contains { $0.id == v.channelId } ? "Subscribed" : "Subscribe", systemImage: "bell") }.buttonStyle(Glass())
                 }
                 .frame(width: 520, alignment: .leading).focusSection()
             }
