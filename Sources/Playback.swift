@@ -85,7 +85,7 @@ enum Playback {
     }
 
     // MARK: YouTube app
-    static let links = ["youtube://www.youtube.com/watch?v=", "youtube://watch/", "youtube://watch?v=", "https://www.youtube.com/watch?v="]
+    static let links = ["youtube://watch/", "youtube://watch?v=", "youtube://www.youtube.com/watch?v=", "https://www.youtube.com/watch?v="]
 
     @MainActor
     static func openYouTube(_ v: Video, _ store: Store) {

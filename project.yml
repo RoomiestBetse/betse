@@ -21,6 +21,7 @@ targets:
         CFBundleVersion: "2"
         UILaunchScreen: {}
         UIBackgroundModes: [audio]
+        LSApplicationQueriesSchemes: [youtube]
         NSAppTransportSecurity:
           NSAllowsArbitraryLoads: true
     settings:
