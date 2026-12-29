@@ -1,0 +1,83 @@
+name: App preview
+# Runs the real app in Apple's tvOS simulator and uploads a screenshot of it.
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "Sources/**"
+      - "Assets.xcassets/**"
+      - project.yml
+      - .github/workflows/preview.yml
+
+jobs:
+  screenshot:
+    runs-on: macos-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Install xcodegen
+        run: brew install xcodegen
+
+      - name: Generate Xcode project
+        run: xcodegen generate
+
+      - name: Find an Apple TV simulator
+        run: |
+          find_tv() {
+            xcrun simctl list devices available -j | jq -r \
+              '[.devices | to_entries[] | select(.key | contains("tvOS")) | .value[]]
+               | (map(select(.name | contains("4K"))) + .) | .[0].udid // empty'
+          }
+          UDID=$(find_tv)
+          if [ -z "$UDID" ]; then
+            xcodebuild -downloadPlatform tvOS
+            UDID=$(find_tv)
+          fi
+          if [ -z "$UDID" ]; then
+            echo "::error::No Apple TV simulator is available on this runner"
+            exit 1
+          fi
+          echo "UDID=$UDID" >> "$GITHUB_ENV"
+
+      - name: Build for the simulator
+        run: |
+          xcodebuild build \
+            -project betse.xcodeproj \
+            -scheme betse \
+            -configuration Debug \
+            -destination "id=$UDID" \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO
+
+      - name: Launch and take screenshots
+        run: |
+          mkdir -p shots
+          APP=build/Build/Products/Debug-appletvsimulator/betse.app
+          BUNDLE_ID=$(plutil -extract CFBundleIdentifier raw "$APP/Info.plist")
+          xcrun simctl bootstatus "$UDID" -b
+          xcrun simctl install "$UDID" "$APP"
+          shot() {
+            xcrun simctl terminate "$UDID" "$BUNDLE_ID" 2>/dev/null || true
+            xcrun simctl launch "$UDID" "$BUNDLE_ID" "${@:3}"
+            sleep "$2"
+            xcrun simctl io "$UDID" screenshot "shots/$1.png"
+            xcrun simctl spawn "$UDID" launchctl list | grep -q "$BUNDLE_ID" || { echo "::error::The app closed by itself on $1"; FAILED=1; }
+          }
+          shot 1-home 30
+          shot 2-search 10 -screen search
+          shot 3-shorts 20 -screen shorts
+          shot 4-library 8 -screen library
+          shot 5-settings 8 -screen settings
+          shot 6-account 8 -screen account
+          shot 7-video 25 -watch arj7oStGLkU
+          exit ${FAILED:-0}
+
+      - name: Upload screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: betse-screenshots
+          path: shots
+          if-no-files-found: error

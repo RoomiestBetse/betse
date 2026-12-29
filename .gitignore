@@ -1,0 +1,7 @@
+*.ipa
+google*.json
+logo.png
+*.xcodeproj
+Info.plist
+Payload/
+__pycache__/
