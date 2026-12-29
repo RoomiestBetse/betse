@@ -100,7 +100,7 @@ final class PipedClient {
 
     // MARK: - Helpers
 
-    private func get<T: Decodable>(_ path: String, query: [String: String]) async throws -> T {
+    private func get<T: Decodable>(_ path: String, query: [String: String] = [:]) async throws -> T {
         var components = URLComponents(url: baseURL.appendingPathComponent(path),
                                         resolvingAgainstBaseURL: false)!
         components.queryItems = query.map { URLQueryItem(name: $0.key, value: $0.value) }
